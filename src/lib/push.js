@@ -1,5 +1,5 @@
-import { upcoming } from './reminders.js';
-import { todayKey } from './model.js';
+import { upcoming, DAYS_AHEAD, LEAD_MINUTES } from './reminders.js';
+import { todayKey, addDays } from './model.js';
 
 export const pushOrigin = (import.meta.env.VITE_HABITS_PUSH_URL || '').replace(/\/$/, '');
 const deviceKey = 'habit-divisions:push-device';
@@ -47,25 +47,36 @@ export function syncPush(fallback) {
     const token = localStorage.getItem(deviceKey);
     if (!token) return;
     const raw = localStorage.getItem('habit-divisions:v1');
-    const items = upcoming(raw ? JSON.parse(raw) : fallback, todayKey());
+    const today = todayKey();
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const from = addDays(today, DAYS_AHEAD);
+    // Keep today's due items in the desired set while the sender is delivering.
+    const items = upcoming(raw ? JSON.parse(raw) : fallback, today, -Infinity);
     const display = {};
     const ids = new Map();
     const jobs = [];
+    const repeats = [];
     for (const item of items) {
       if (!ids.has(item.id)) {
         const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token + ':' + item.id));
-        ids.set(item.id, hex(new Uint8Array(digest)));
+        const habit = hex(new Uint8Array(digest));
+        ids.set(item.id, habit);
+        repeats.push({ habit, start: item.start, from });
+        const [year, month, day] = from.split('-').map(Number);
+        display[habit] = { name: item.name, times: [], repeatFrom: new Date(year, month - 1, day, 0, item.start).getTime() - LEAD_MINUTES * 60000 };
       }
       const habit = ids.get(item.id);
-      (display[habit] ??= { name: item.name, times: [] }).times.push(item.at);
+      display[habit].times.push(item.at);
       jobs.push({ habit, at: item.at });
     }
     const cache = await caches.open(namesCache);
-    await cache.put(namesURL, new Response(JSON.stringify(display)));
+    const formatted = JSON.stringify(display);
+    const previous = await cache.match(namesURL);
+    if (!previous || (await previous.text()) !== formatted) await cache.put(namesURL, new Response(formatted));
     const reg = await navigator.serviceWorker.ready;
     const subscription = await reg.pushManager.getSubscription();
     if (!subscription) throw new Error('This device’s push subscription expired. Turn reminders off and enable them again.');
-    const body = JSON.stringify({ subscription, jobs });
+    const body = JSON.stringify({ subscription, jobs, repeats, timeZone });
     if (body === signature) return;
     await request('/schedule', { method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body });
     signature = body;

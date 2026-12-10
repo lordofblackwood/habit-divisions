@@ -29,3 +29,9 @@ test('lead crosses midnight and skips checked days, met targets and archived hab
   assert.equal(first(state),new Date(2026,0,11,23,50).getTime());
   assert.equal(first(archiveHabit(state,'gym','2026-01-08')),undefined);
 });
+
+test('new check-ins move the established window only when the competing cluster wins', () => {
+  const initial = [1085, 1090, 1100];
+  assert.equal(usualStart([...initial,600,605,608]),1085);
+  assert.equal(usualStart([...initial,600,605,608,610]),600);
+});
