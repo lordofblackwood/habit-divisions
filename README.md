@@ -2,7 +2,7 @@
 
 A personal habit tracker for [lordofblackwood](https://github.com/lordofblackwood). Check in daily, meet weekly targets, and climb the same divisions as the gym tracker.
 
-The app runs entirely in your browser. Your habits and check-ins stay on your device; there is no account or server. Use Configure to export a backup or import one on another device. Browser data can be cleared, so export a backup periodically. Data is separate for each browser and device.
+Your habits, names, and check-in history stay in your browser. Optional reminders use a separate Web Push sender. Use Configure to export a backup or import one on another device. Browser data can be cleared, so export a backup periodically. Data is separate for each browser and device.
 
 ## Your starting routine
 
@@ -65,3 +65,11 @@ The workflow in `.github/workflows/deploy.yml` tests, builds, and deploys `main`
 The intended address is [lordofblackwood.github.io/habit-divisions](https://lordofblackwood.github.io/habit-divisions/). All asset and manifest paths are relative, so the app also works under a different Pages subdirectory. No secrets are required.
 
 Deployment setup follows the [Vite GitHub Pages guide](https://vite.dev/guide/static-deploy.html#github-pages). Offline installation and updates follow the [service worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers).
+
+## Optional habit reminders
+
+Enable reminders in Configure. On iPhone, install Habits on the Home Screen first and enable notifications from the installed app. New same-day check-ins record local clock minutes. Old backups still work. Backfilled dates and undone completions do not train reminders. With three observations and at least two within a 30-minute window, the app schedules a nudge 15 minutes before the most common window starts. It skips checked days, archived habits and weeks where the target is met.
+
+Each device sends its push subscription, opaque habit identifiers and upcoming delivery timestamps to the service. Names stay on the device. Opening the app online refreshes the next 28 days and reconciles offline edits and timezone changes. Turn reminders off in Configure to delete the device schedule.
+
+The sender is a separate Node 24 service in `push/`. Use its Dockerfile with a private persistent volume at `/data` for subscriptions, jobs and the VAPID key. It defaults to the GitHub Pages app origin. For local tests, set `DATA_DIR` to a temporary directory and `APP_ORIGIN` to the preview origin. Run `npm ci && node --test server.test.js` inside `push/`. Set the Pages build variable `HABITS_PUSH_URL` to the sender's HTTPS origin and run the normal Pages build.

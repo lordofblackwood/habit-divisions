@@ -3,6 +3,7 @@ import { BrandMark, Icon } from './components/Icons.jsx';
 import { Dialog } from './components/Dialog.jsx';
 import { DivisionPanel, WeekPanel } from './components/Summary.jsx';
 import { HabitTable } from './components/HabitTable.jsx';
+import { Reminders } from './components/Reminders.jsx';
 import { Configure } from './components/Configure.jsx';
 import { Divisions } from './components/Divisions.jsx';
 import { History } from './components/History.jsx';
@@ -30,5 +31,6 @@ export default function App() {
     {page==='history'?<History state={habits.state} date={date} setDate={setDate} onToggle={toggle}/>:null}
     {page==='divisions'?<Divisions state={habits.state}/>:null}
     {page==='configure'?<Configure habits={habits}/>:null}
+    <Reminders state={habits.state} visible={page==='configure'}/>
   </main>{installHelp?<Dialog title="Keep Habits close." onClose={()=>setInstallHelp(false)}><p>Install Habits on your home screen for quick check-ins and offline access.</p><ol className="install-steps"><li><strong>iPhone or iPad</strong><span>Open this site in Safari. Tap Share, choose Add to Home Screen, then Add.</span></li><li><strong>Android</strong><span>Open Chrome’s menu and choose Install app or Add to Home screen.</span></li><li><strong>Computer</strong><span>Use the install icon in your browser’s address bar, or its Install app menu.</span></li></ol><button className="button primary full-width" onClick={()=>setInstallHelp(false)}>Got it</button></Dialog>:null}</div>;
 }

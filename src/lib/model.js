@@ -122,6 +122,7 @@ export function createInitialState(date = todayKey()) {
       revisions: [{ effectiveWeek: weekStart(date), frequency: habit.frequency, target: habit.target }],
     })),
     entries: {},
+    checkinMinutes: {},
     settings: { weekStartsOn: 1 },
   };
 }
@@ -204,7 +205,16 @@ export function normalizeState(raw, reference = todayKey()) {
     }
     if (Object.keys(day).length) entries[date] = day;
   }
-  return { version: 1, habits, entries, settings: { weekStartsOn: 1 } };
+  const checkinMinutes = {};
+  for (const [date, day] of Object.entries(entries)) {
+    for (const id of Object.keys(day)) {
+      const minute = raw.checkinMinutes?.[date]?.[id];
+      if (Number.isInteger(minute) && minute >= 0 && minute < 1440) {
+        (checkinMinutes[date] ??= {})[id] = minute;
+      }
+    }
+  }
+  return { version: 1, habits, entries, checkinMinutes, settings: { weekStartsOn: 1 } };
 }
 
 /** Damaged or outdated local storage must not make the app unusable. Imports use normalizeState directly. */
@@ -234,7 +244,7 @@ export function isHabitActiveOn(habit, date = todayKey()) {
   return activeOn(habit, date);
 }
 
-export function toggleEntry(state, id, date = todayKey()) {
+export function toggleEntry(state, id, date = todayKey(), now = new Date()) {
   pastOrToday(date);
   const habit = getHabit(state, id);
   if (!habit) fail('This habit does not exist.');
@@ -246,7 +256,13 @@ export function toggleEntry(state, id, date = todayKey()) {
   const entries = { ...state.entries };
   if (Object.keys(day).length) entries[date] = day;
   else delete entries[date];
-  return { ...state, entries };
+  const checkinMinutes = { ...state.checkinMinutes };
+  const times = { ...checkinMinutes[date] };
+  if (day[id] && date === dateKey(now)) times[id] = now.getHours() * 60 + now.getMinutes();
+  else delete times[id];
+  if (Object.keys(times).length) checkinMinutes[date] = times;
+  else delete checkinMinutes[date];
+  return { ...state, entries, checkinMinutes };
 }
 
 export function saveHabit(state, value, date = todayKey()) {

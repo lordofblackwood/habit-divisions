@@ -82,3 +82,32 @@ self.addEventListener('fetch', (event) => {
     })(),
   );
 });
+
+self.addEventListener('push', event => {
+  event.waitUntil((async () => {
+    const payload = event.data?.json();
+    if (!payload || !Number.isSafeInteger(payload.at)) return;
+    const cache = await caches.open('habit-divisions-reminder-display-v1');
+    const saved = await cache.match(new URL('reminder-display.json', SCOPE).href);
+    const habit = saved && (await saved.json())[payload.habit];
+    if (!habit?.times.includes(payload.at) || Date.now() > payload.at + 300000) return;
+    await self.registration.showNotification(habit.name, {
+      body: 'Your usual check-in window starts soon.',
+      icon: new URL('icons/icon-192.png', SCOPE).href,
+      tag: 'habit-' + payload.habit + '-' + payload.at
+    });
+  })());
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const url = new URL('./#today', SCOPE).href;
+    for (const client of await self.clients.matchAll({ type: 'window' })) {
+      if (client.url.startsWith(SCOPE.href)) {
+        await client.navigate(url);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(url);
+  })());
+});
