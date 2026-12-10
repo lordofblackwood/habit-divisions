@@ -3,6 +3,11 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": { "start": "node server.js" },
-  "dependencies": { "web-push": "4.0.0" }
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
+    "web-push": "4.0.0"
+  }
 }
