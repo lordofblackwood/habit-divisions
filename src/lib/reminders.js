@@ -38,7 +38,7 @@ export function upcoming(state, today, now = Date.now()) {
       if (state.entries[date]?.[habit.id] || (complete && weekStart(date) === current.weekStart)) continue;
       const [year, month, day] = date.split('-').map(Number);
       const at = new Date(year, month - 1, day, 0, start).getTime() - LEAD_MINUTES * 60000;
-      if (at > now) reminders.push({ id: habit.id, name: habit.name, at, start });
+      if (at > now) reminders.push({ id: habit.id, name: habit.name, at, start, offset });
     }
   }
   return reminders;

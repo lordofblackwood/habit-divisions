@@ -90,7 +90,7 @@ self.addEventListener('push', event => {
     const cache = await caches.open('habit-divisions-reminder-display-v1');
     const saved = await cache.match(new URL('reminder-display.json', SCOPE).href);
     const habit = saved && (await saved.json())[payload.habit];
-    if (!habit || Date.now() > payload.at + 300000) return;
+    if (!habit || Date.now() >= payload.at + 15 * 60000) return;
     if (!habit.times.includes(payload.at) && !(payload.at >= habit.repeatFrom)) return;
     await self.registration.showNotification(habit.name, {
       body: 'Your usual check-in window starts soon.',
