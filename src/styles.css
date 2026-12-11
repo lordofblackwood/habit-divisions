@@ -26,3 +26,18 @@
 .reminder-pair a { color: var(--lime); text-decoration: underline; }
 .reminder-pair .form-field { margin-top: 1rem; }
 .reminder-pair input { font-size: 16px; }
+
+@media (max-width: 640px) {
+  .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  .division-title { flex-wrap: wrap; }
+  .heading-inline { flex-wrap: wrap; row-gap: 0; }
+  .date-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .date-label input { height: 100%; margin: 0; }
+}
