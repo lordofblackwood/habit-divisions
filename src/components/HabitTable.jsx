@@ -5,12 +5,12 @@ export function DateNav({ date, setDate, step = 1 }) {
   const today = todayKey();
   return <div className="date-nav"><button className="button icon-button" aria-label={step === 7 ? 'Previous week' : 'Previous day'} onClick={() => setDate(addDays(date, -step))}><Icon name="left" size={18}/></button><button className="button" onClick={() => setDate(today)}>Today</button><button className="button icon-button" aria-label={step === 7 ? 'Next week' : 'Next day'} disabled={date >= today || addDays(date,step) > today} onClick={() => setDate(addDays(date, step))}><Icon name="right" size={18}/></button></div>;
 }
-export function HabitTable({ state, date, onToggle, setDate, history = false }) {
+export function HabitTable({ state, date, onToggle, setDate, history = false, habitId }) {
   const today = todayKey();
   const [unmetOnly, setUnmetOnly] = useState(false);
   const summary = weeklySummary(state, date);
   const summaries = new Map(summary.habits.map(item => [item.habit.id, item]));
-  const habits = state.habits.filter(h => isHabitActiveOn(h, date) || state.entries[date]?.[h.id]);
+  const habits = state.habits.filter(h => (!habitId || h.id === habitId) && (isHabitActiveOn(h, date) || state.entries[date]?.[h.id]));
   const visibleHabits = unmetOnly
     ? habits.filter(habit => !summaries.get(habit.id)?.complete)
     : habits;
@@ -33,7 +33,7 @@ export function HabitTable({ state, date, onToggle, setDate, history = false }) 
       </div>;
     })}</div>
     {habits.length > 0 && !visibleHabits.length && <p className="empty-state" role="status">Every habit shown for this date has met its weekly target.</p>}
-    {!habits.length ? <div className="empty-state">No habits on this date. Add your next habit in Configure.</div> : null}
+    {!habits.length ? <div className="empty-state">{habitId ? 'This habit was inactive on this date.' : 'No habits on this date. Add your next habit in Configure.'}</div> : null}
     <p className="privacy-note">Progress stays on this device. Back it up in Configure.</p>
   </section>;
 }

@@ -41,3 +41,12 @@
   }
   .date-label input { height: 100%; margin: 0; }
 }
+
+.calendar-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-bottom: 1rem;
+}
+.calendar-filter select { max-width: 100%; }
