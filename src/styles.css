@@ -50,3 +50,11 @@
   margin-bottom: 1rem;
 }
 .calendar-filter select { max-width: 100%; }
+
+@media (max-width: 400px) {
+  .calendar-cell {
+    padding-inline: 2px;
+    align-items: center;
+  }
+  .calendar-marks { gap: 2px; }
+}
