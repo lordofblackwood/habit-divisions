@@ -109,6 +109,12 @@ const DEFAULT_HABITS = [
   { id: 'creative', name: 'Creative pursuit', description: 'Make something for the joy of it.', icon: 'palette', frequency: 'weekly', target: 1 },
 ];
 const DEFAULT_IDS = new Set(DEFAULT_HABITS.map(habit => habit.id));
+const TRAINING_IDS = ['gym', 'running'];
+
+function validTrainingDate(date, reference) {
+  try { dateObject(date); } catch { return false; }
+  return date <= reference;
+}
 
 export function createInitialState(date = todayKey()) {
   pastOrToday(date);
@@ -214,7 +220,20 @@ export function normalizeState(raw, reference = todayKey()) {
       }
     }
   }
-  return { version: 1, habits, entries, checkinMinutes, settings: { weekStartsOn: 1 } };
+  // Ignore malformed optional metadata without losing valid check-ins from an older backup.
+  const trainingSkips = {};
+  if (isRecord(raw.trainingSkips)) {
+    for (const [date, day] of Object.entries(raw.trainingSkips)) {
+      if (!isRecord(day) || !validTrainingDate(date, reference)) continue;
+      for (const id of TRAINING_IDS) {
+        if (day[id] === true && !entries[date]?.[id] && habitsById.get(id)?.origin === 'default') {
+          (trainingSkips[date] ??= {})[id] = true;
+        }
+      }
+    }
+  }
+  return { version: 1, habits, entries, checkinMinutes, settings: { weekStartsOn: 1 },
+    ...(Object.keys(trainingSkips).length ? { trainingSkips } : {}) };
 }
 
 /** Damaged or outdated local storage must not make the app unusable. Imports use normalizeState directly. */
@@ -244,6 +263,23 @@ export function isHabitActiveOn(habit, date = todayKey()) {
   return activeOn(habit, date);
 }
 
+/** Add missing training dates without treating sync time as the time of a check-in. */
+export function fillTrainingDays(state, days, reference = todayKey()) {
+  dateObject(reference);
+  let entries = state.entries;
+  for (const id of TRAINING_IDS) {
+    const habit = getHabit(state, id);
+    if (habit?.origin !== 'default') continue;
+    for (const date of days[id] ?? []) {
+      if (!validTrainingDate(date, reference) || !activeOn(habit, date)) continue;
+      if (entries[date]?.[id] || state.trainingSkips?.[date]?.[id]) continue;
+      if (entries === state.entries) entries = { ...entries };
+      entries[date] = { ...entries[date], [id]: true };
+    }
+  }
+  return entries === state.entries ? state : { ...state, entries };
+}
+
 export function toggleEntry(state, id, date = todayKey(), now = new Date()) {
   pastOrToday(date);
   const habit = getHabit(state, id);
@@ -262,7 +298,19 @@ export function toggleEntry(state, id, date = todayKey(), now = new Date()) {
   else delete times[id];
   if (Object.keys(times).length) checkinMinutes[date] = times;
   else delete checkinMinutes[date];
-  return { ...state, entries, checkinMinutes };
+  const next = { ...state, entries, checkinMinutes };
+  // An explicit undo wins even if the incoming workout is still in flight.
+  if (habit.origin === 'default' && TRAINING_IDS.includes(id)) {
+    const skips = { ...state.trainingSkips };
+    const skippedDay = { ...skips[date] };
+    if (day[id]) delete skippedDay[id];
+    else skippedDay[id] = true;
+    if (Object.keys(skippedDay).length) skips[date] = skippedDay;
+    else delete skips[date];
+    if (Object.keys(skips).length) next.trainingSkips = skips;
+    else delete next.trainingSkips;
+  }
+  return next;
 }
 
 export function saveHabit(state, value, date = todayKey()) {
