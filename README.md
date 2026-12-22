@@ -18,6 +18,19 @@ Your habits, names, and check-in history stay in your browser. Optional reminder
 
 Open Configure to rename, reorder, add, archive, restore, or change a habit and its weekly target. Schedule changes preserve completed weeks, so your history keeps the target that applied at the time.
 
+## Automatic Gym and Running check-ins
+
+Open **Powerlevel → Sync** and copy the connection code used by your workout apps. In the installed Habits app, open **Configure → Powerlevel**, paste it and choose **Connect Powerlevel**. Pair Accessory Lift Tracker with that same code for treadmill runs. Each installed copy of Habits needs to be connected once.
+
+Habits checks for synced history when it opens, returns to the foreground or reconnects. **Sync now** checks on demand. After logging offline, open the workout tracker online so it can upload its history, then return to Habits.
+
+- Auto Bulgarian, Accessory Lift Tracker, Away Strength, Smolov SBD and Weekly AMRAP supply training dates. Logged strength attempts count for Gym. Skips and planned exercises earn no credit.
+- A successful run with positive minutes in Accessory Lift Tracker counts for Running. A mixed session checks both habits. Each habit counts at most once per local activity date.
+- Missing dates are filled from available history using the same rules as manual check-ins. Archived intervals stay empty. Imported dates update progress and division scores without teaching reminders the time of the sync.
+- You can still check days manually. Undo keeps a date unchecked through future syncs until you check it again. A workout deletion or disconnection does not erase check-ins. Undo the day in Habits to remove it.
+
+Habits reads encrypted Powerlevel history on the device and keeps only the habit check-ins. It never writes to the workout service. Keep your connection code private. It is stored separately in this browser, outside habit backups. **Disconnect** removes the code from Habits without changing other trackers.
+
 ## Divisions
 
 Your division reflects consistency over the last **12 full weeks**, excluding the current week. Each habit contributes equally: its completed check-ins divided by its target, capped at 100%. Daily habits do not outweigh weekly habits. Start at **Unranked** until your first check-in.
